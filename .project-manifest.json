@@ -1,0 +1,124 @@
+{
+  "project_shape": "frontend",
+  "modules": [
+    {
+      "id": "frames",
+      "path": "src/frames",
+      "responsibility": "本地解码、取样和合成演示"
+    },
+    {
+      "id": "detect",
+      "path": "src/detect",
+      "responsibility": "像素特征、候选和镜段"
+    },
+    {
+      "id": "output",
+      "path": "src/output",
+      "responsibility": "时码、镜段清单和联络图"
+    },
+    {
+      "id": "screen",
+      "path": "src/screen",
+      "responsibility": "参数、曲线和逐段核看"
+    }
+  ],
+  "workflows": [
+    {
+      "id": "sample",
+      "name": "组织帧样本",
+      "entry": "选择采样间隔",
+      "success": "起点为零且不读片尾空帧",
+      "failure": "拒绝过长片源",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen"
+      ],
+      "steps": [
+        "选择采样间隔",
+        "起点为零且不读片尾空帧"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=demo(.5); assert.equal(s.frames.length,32); assert.equal(s.frames.at(-1).time,15.5); assert.deepEqual(schedule(.65,.25),[0,.25,.5]); assert.throws(()=>schedule(91,.5));'"
+    },
+    {
+      "id": "distance",
+      "name": "切点得分",
+      "entry": "生成候选曲线",
+      "success": "识别布景切换",
+      "failure": "无变化画面不报切",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen"
+      ],
+      "steps": [
+        "生成候选曲线",
+        "识别布景切换"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=characterize(demo(.5)); const a=analyze(s,.37,1.5); assert.deepEqual(a.points.map(p=>p.time),[4,8.5,12]); assert.equal(candidates([s.frames[0],s.frames[0]])[0].score,0);'"
+    },
+    {
+      "id": "tune",
+      "name": "筛选镜段",
+      "entry": "调整阈值与最短镜段",
+      "success": "强候选排除近邻且确保端点长度",
+      "failure": "非法阈值拒绝",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen"
+      ],
+      "steps": [
+        "调整阈值与最短镜段",
+        "强候选排除近邻且确保端点长度"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=characterize(demo(.5)); const a=analyze(s,.37,5); assert.equal(a.points.length,1); assert.ok(a.segments.every(p=>p.end-p.start>=5)); assert.throws(()=>analyze(s,0,1.5));'"
+    },
+    {
+      "id": "preview",
+      "name": "定位代表帧",
+      "entry": "切换镜段",
+      "success": "中点同距时取较早帧",
+      "failure": "单帧段保持本帧",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "切换镜段",
+        "中点同距时取较早帧"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); assert.equal(a.frames[a.segments[0].representative].time,2); assert.equal(a.frames[a.segments[1].representative].time,6); assert.equal(representative(a.frames,0,1,0,.5),0);'"
+    },
+    {
+      "id": "export",
+      "name": "保存镜段",
+      "entry": "导出 JSON 清单",
+      "success": "起止与代表帧保留采样时间",
+      "failure": "片尾覆盖保持完整",
+      "module_ids": [
+        "frames",
+        "detect",
+        "output"
+      ],
+      "steps": [
+        "导出 JSON 清单",
+        "起止与代表帧保留采样时间"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "resource_lifecycle",
+      "concurrency",
+      "time_semantics",
+      "scheduling",
+      "ranking_reorder",
+      "capacity",
+      "export_freeze"
+    ]
+  }
+}
