@@ -7,7 +7,8 @@ import {timeline} from './screen/timeline.mjs';
 import {strip} from './screen/strip.mjs';
 import {preview} from './screen/preview.mjs';
 import {graph} from './screen/graph.mjs';
-const ui = Object.fromEntries('local demo interval threshold minimum scrub json sheet status thresholdValue minimumValue timebar strip frame readout name graph'.split(' ').map(id => [id,document.getElementById(id)]));
+import {reviewApp} from './review/review.mjs';
+const ui = Object.fromEntries('local demo interval threshold minimum scrub json sheet status thresholdValue minimumValue timebar strip frame readout name graph tabCut tabReview cutView reviewView reviewInterval reviewDemo reviewLeft reviewRight reviewStatus reviewLeftPanel reviewRightPanel'.split(' ').map(id => [id,document.getElementById(id)]));
 let source;
 let result;
 let file;
@@ -53,3 +54,27 @@ async function load(nextFile) {
 }
 actions(ui,{load,resample:() => load(file ?? null),retune,scrub,result:() => result});
 load(null);
+
+// 终审对比：送审版与返修版并排，任一版可当主视图并按各自时码联动拉片
+const review = reviewApp({left:ui.reviewLeftPanel,right:ui.reviewRightPanel},ui);
+function switchMode(mode) {
+  const isReview = mode === 'review';
+  ui.tabCut.setAttribute('aria-pressed', String(!isReview));
+  ui.tabReview.setAttribute('aria-pressed', String(isReview));
+  ui.cutView.hidden = isReview;
+  ui.reviewView.hidden = !isReview;
+}
+ui.tabCut.addEventListener('click',() => switchMode('cut'));
+ui.tabReview.addEventListener('click',() => switchMode('review'));
+ui.reviewDemo.addEventListener('click',() => review.loadDemo(Number(ui.reviewInterval.value)));
+ui.reviewLeft.addEventListener('change',() => {
+  const chosen = ui.reviewLeft.files[0];
+  ui.reviewLeft.value = '';
+  if (chosen) review.loadVideo('left',chosen,Number(ui.reviewInterval.value));
+});
+ui.reviewRight.addEventListener('change',() => {
+  const chosen = ui.reviewRight.files[0];
+  ui.reviewRight.value = '';
+  if (chosen) review.loadVideo('right',chosen,Number(ui.reviewInterval.value));
+});
+if (!review.state.left) review.loadDemo(Number(ui.reviewInterval.value));
