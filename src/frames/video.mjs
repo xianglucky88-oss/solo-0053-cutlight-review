@@ -1,30 +1,13 @@
-import {maxBytes} from './limits.mjs';
-import {schedule} from './clock.mjs';
-import {waitFor} from './wait.mjs';
-import {seek} from './seek.mjs';
-import {surface} from './surface.mjs';
+import {openVideo, sampleReader} from './reader.mjs';
+
+// 粗采样工作流入口：打开本地视频后按所选间隔取图。
 export async function sampleVideo(file, interval, progress, signal) {
-  if (file.size > maxBytes) throw new Error('视频文件超过 180 MB。');
-  const video = document.createElement('video');
-  const url = URL.createObjectURL(file);
-  video.preload = 'auto';
-  video.muted = true;
-  video.playsInline = true;
+  const reader = await openVideo(file, signal);
   try {
-    await waitFor(video, 'loadeddata', () => video.readyState >= 2, () => { video.src = url; }, signal);
-    const times = schedule(video.duration, interval);
-    if (!video.videoWidth || !video.videoHeight) throw new Error('视频没有图像轨。');
-    const read = surface(video);
-    const frames = [];
-    for (const time of times) {
-      await seek(video,time,signal);
-      frames.push(read(time));
-      progress(frames.length, times.length);
-    }
-    return {frames, duration:video.duration};
-  } finally {
-    video.removeAttribute('src');
-    video.load();
-    URL.revokeObjectURL(url);
+    const frames = await sampleReader(reader, interval, progress, signal);
+    return {frames, duration:reader.duration, frameRate:reader.frameRate, reader};
+  } catch (error) {
+    if (signal.aborted) reader.close();
+    throw error;
   }
 }

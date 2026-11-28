@@ -15,8 +15,8 @@ export function sheet(result) {
     const y = 10 + Math.floor((part.id-1)/columns)*150;
     paint(tile,result.frames[part.representative]);
     context.drawImage(tile,x,y,208,117);
-    context.fillStyle = '#f7f5ea';
-    context.fillText(`${part.id}  ${timecode(part.start)}–${timecode(part.end)}`,x,y+137);
+    context.fillStyle = part.kind === 'manual' ? '#f2bc7b' : '#f7f5ea';
+    context.fillText(`${part.id}  ${timecode(part.start)}–${timecode(part.end)}${part.short ? '  ⚠过短' : ''}${part.sampled ? '' : '  段内帧'}`,x,y+137);
   }
   return canvas;
 }

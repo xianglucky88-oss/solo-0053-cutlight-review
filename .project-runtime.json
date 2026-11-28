@@ -26,6 +26,26 @@
     {
       "workflow_id": "export",
       "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "workflow_id": "manual_lock",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; const s=characterize(demo(.5)); const r=analyze(s,.37,1.5,[4.1]); assert.deepEqual(r.manuals,[4.1]); assert.equal(r.verdicts.find(v=>v.time===4).status,\"manual\"); assert.equal(r.verdicts.find(v=>v.time===4).blocker.time,4.1); assert.deepEqual(r.auto.filter(p=>p.time>=8.5).map(p=>p.time),[8.5,12]); const tuned=analyze(s,.9,1.5,[4.1]); assert.deepEqual(tuned.manuals,[4.1]);'"
+    },
+    {
+      "workflow_id": "local_rejudge",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {mergeCuts} from '\"'\"'./src/detect/review-cuts.mjs'\"'\"'; const c=(i,t,s)=>({index:i,time:t,score:s,distribution:s,structure:0}); const m=mergeCuts([c(1,2.5,.9),c(2,3.5,.85),c(3,4.5,.8),c(4,9,.7),c(5,10,.65)],16,.5,2,[4.1]); const v=Object.fromEntries(m.verdicts.map(x=>[x.time,x])); assert.equal(v[3.5].status,\"manual\"); assert.equal(v[9].status,\"accepted\"); assert.equal(v[10].status,\"spacing\"); assert.equal(v[10].blocker.time,9); assert.equal(m.implicated.length,1); assert.ok(m.implicated[0].to<9); const pure=mergeCuts([c(1,2.5,.9)],16,.5,2,[]); assert.deepEqual(pure.implicated,[]);'"
+    },
+    {
+      "workflow_id": "short_unsampled",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo,demoReader} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {characterize,analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {enrich} from '\"'\"'./src/detect/enrich.mjs'\"'\"'; const s=characterize(demo(.5)); const r=analyze(s,.37,1.5,[4.2,4.4]); const tiny=r.segments.find(x=>!x.sampled); assert.equal(tiny.short,true); const w=await enrich(r,demoReader()); const seg=w.segments.find(x=>!x.sampled); const f=w.frames[seg.representative]; assert.ok(f.time>seg.start&&f.time<seg.end); assert.equal(w.segments.at(-1).end,16);'"
+    },
+    {
+      "workflow_id": "undo_restore",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {characterize,analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; const s=characterize(demo(.5)); const pure=analyze(s,.37,1.5,[]); const restored=analyze(s,.37,1.5,[]); assert.deepEqual(restored.points,pure.points); const one=analyze(s,.37,1.5,[9]); assert.deepEqual(one.manuals,[9]); assert.equal(analyze(s,.37,1.5,[0.3]).segments[0].short,true);'"
+    },
+    {
+      "workflow_id": "frame_clock",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {quantizeTime,frameTime,frameCount} from '\"'\"'./src/frames/frame-grid.mjs'\"'\"'; assert.equal(quantizeTime(.1,16,24),frameTime(2,24)); assert.equal(frameCount(16,24),384); assert.equal(quantizeTime(15.99,16,24),frameTime(383,24));'"
     }
   ]
 }
