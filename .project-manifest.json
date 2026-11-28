@@ -7,9 +7,19 @@
       "responsibility": "本地解码、取样和合成演示"
     },
     {
+      "id": "media",
+      "path": "src/media",
+      "responsibility": "VP8 WebM 解封装与逐帧解码、PCM WAV 解析"
+    },
+    {
       "id": "detect",
       "path": "src/detect",
       "responsibility": "像素特征、候选和镜段"
+    },
+    {
+      "id": "review",
+      "path": "src/review",
+      "responsibility": "画面硬切核查、声音接点与声画配对"
     },
     {
       "id": "output",
@@ -19,7 +29,7 @@
     {
       "id": "screen",
       "path": "src/screen",
-      "responsibility": "参数、曲线和逐段核看"
+      "responsibility": "参数、曲线、逐段核看与终审复核界面"
     }
   ],
   "workflows": [
@@ -108,6 +118,24 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "review",
+      "name": "终审复核",
+      "entry": "指定 VP8 WebM 成片与 PCM WAV 伴音",
+      "success": "声画接点按最大配对数、最小时差和字典序配对并可跳转",
+      "failure": "原帧不齐或多次达阈的粗切点列为待核",
+      "module_ids": [
+        "media",
+        "review",
+        "screen"
+      ],
+      "steps": [
+        "逐帧解码并核查粗切点之间的全部原帧",
+        "按 50 毫秒窗 RMS 记声音接点",
+        "声画接点最优配对并标明领先滞后"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {verifyPictures} from '\"'\"'./src/review/picture.mjs'\"'\"'; import {rmsWindows,soundContacts,windowSamples} from '\"'\"'./src/review/sound.mjs'\"'\"'; import {pairContacts} from '\"'\"'./src/review/pairing.mjs'\"'\"'; const f=(t,g)=>{const d=new Uint8ClampedArray(64);for(let i=0;i<16;i++)d.set([g,g,g,255],i*4);return{time:t,width:4,height:4,data:d,box:{x:0,y:0,width:4,height:4}};}; const orig=Array.from({length:10},(_,i)=>f(i/10,i>=3?255:0)); const v=verifyPictures([{index:1,time:.5,threshold:.3}],[f(0,0),f(.5,255)],orig); assert.equal(v[0].status,\"confirmed\"); assert.equal(v[0].contact.time,.3); const s=new Float32Array(4*windowSamples); s.fill(.5,0,2*windowSamples); assert.equal(soundContacts(rmsWindows(s,48000,.2)).length,1);'"
     }
   ],
   "complexity": {
@@ -118,7 +146,10 @@
       "scheduling",
       "ranking_reorder",
       "capacity",
-      "export_freeze"
+      "export_freeze",
+      "binary_parsing",
+      "optimal_matching",
+      "stream_lifecycle"
     ]
   }
 }
