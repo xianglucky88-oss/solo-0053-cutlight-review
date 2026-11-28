@@ -108,6 +108,25 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "backdrop",
+      "name": "双底色判定",
+      "entry": "读取到透明度时切换底色",
+      "success": "两条底色轨迹共用同一时刻的切点，全透明处显示底色",
+      "failure": "只在一种底色上达标的变化仍入选",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "读取透明度并按同一采样档位合成两种底色",
+        "合并两种底色的切点证据并共同筛选镜段",
+        "核看与下载保持同一时刻和代表帧"
+      ],
+      "verification": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import {demo} from \"./src/frames/demo.mjs\"; import {characterize, analyze} from \"./src/detect/analyze.mjs\"; import {manifest} from \"./src/output/manifest.mjs\"; const s=characterize(demo(.5,{transparent:true})); const a=analyze(s,.37,1.5); assert.equal(a.points.length,3); assert.deepEqual(a.points.map(p=>p.evidence),[[\"black\"],[\"white\"],[\"black\",\"white\"]]); const m=manifest(a); assert.equal(m.segments[1].representative,6); assert.equal(m.segments.at(-1).end,16); const q=analyze(characterize({frames:demo(.5,{transparent:true}).frames.slice(0,3),duration:1.2}),.37,1.5); assert.equal(q.segments.length,1); const r=analyze(s,.37,4); assert.deepEqual(r.rejected.map(p=>p.blockedBy),[[8.5]]); const p=analyze(characterize(demo(.5)),.37,1.5); assert.equal(manifest(p).suppressed,undefined); assert.equal(p.points.length,3);'"
     }
   ],
   "complexity": {

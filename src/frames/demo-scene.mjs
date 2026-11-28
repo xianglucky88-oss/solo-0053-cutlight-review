@@ -6,3 +6,14 @@ export function scenePixel(scene, x, y, time) {
   const factor = detail ? 1.28 : light ? .55 : 1;
   return [r,g,b].map(value => Math.round(Math.min(255, value * factor)));
 }
+function tint(scene, x, y, time) {
+  if (scene === 1) return {color:[0,0,0],alpha:0};
+  const level = scene === 0 ? 250 : scene === 2 ? 5 : 96;
+  const wave = Math.round(Math.sin((x+y)/9+time)*4);
+  return {color:[level+wave,level+wave,level+wave+2],alpha:255};
+}
+export function transparentPixel(scene, x, y, time) {
+  const band = y >= 24 && y < 36 && x >= 18 && x < 78;
+  if (band) return {color:[255,80,40],alpha:128};
+  return tint(scene,x,y,time);
+}
