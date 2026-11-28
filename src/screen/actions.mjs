@@ -11,7 +11,10 @@ export function actions(ui,controller) {
   ui.interval.addEventListener('change', controller.resample);
   ui.threshold.addEventListener('input',controller.retune);
   ui.minimum.addEventListener('input',controller.retune);
+  ui.loop.addEventListener('change',controller.retune);
   ui.scrub.addEventListener('input',() => controller.scrub(Number(ui.scrub.value)));
+  ui.back.addEventListener('click',() => controller.step(-1));
+  ui.next.addEventListener('click',() => controller.step(1));
   ui.json.addEventListener('click', () => download(new Blob([JSON.stringify(manifest(controller.result()),null,2)],{type:'application/json'}),'cutlight-segments.json'));
   ui.sheet.addEventListener('click', () => {
     sheet(controller.result()).toBlob(blob => {

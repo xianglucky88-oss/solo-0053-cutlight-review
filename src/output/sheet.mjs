@@ -16,7 +16,8 @@ export function sheet(result) {
     paint(tile,result.frames[part.representative]);
     context.drawImage(tile,x,y,208,117);
     context.fillStyle = '#f7f5ea';
-    context.fillText(`${part.id}  ${timecode(part.start)}–${timecode(part.end)}`,x,y+137);
+    const range = `${timecode(part.start)}${part.wrap ? '→' : '–'}${timecode(part.end)}`;
+    context.fillText(`${part.id}  ${range}${part.wrap ? ' 跨接缝' : ''}`,x,y+137);
   }
   return canvas;
 }

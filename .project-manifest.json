@@ -108,6 +108,25 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "loop",
+      "name": "循环审片",
+      "entry": "开启循环片",
+      "success": "接缝切点入选且跨接缝镜段可双向核看",
+      "failure": "零秒未入选时接缝两侧分开",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "开启循环片",
+        "以首尾样本变化判断零秒切点",
+        "沿圆圈核看跨接缝镜段"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {locate} from '\"'\"'./src/detect/segments.mjs'\"'\"'; const c=characterize(demo(.5),true); const a=analyze(c,.37,1.5,true); assert.deepEqual(a.points.map(p=>p.time),[0,4,8.5,12]); assert.ok(a.candidates[0].seam && a.candidates[0].time===0); const b=analyze(c,.8,1.5,true); assert.deepEqual(b.points.map(p=>p.time),[8.5,12]); const w=b.segments.find(s=>s.wrap); assert.equal(w.start,12); assert.equal(w.end,8.5); assert.equal(w.span,12.5); assert.equal(b.frames[w.representative].time,2); assert.equal(locate(b.segments,15.9,16).id,w.id); assert.equal(locate(b.segments,2,16).id,w.id); assert.equal(locate(b.segments,10,16).id,1); const r=analyze(c,.83,1.5,true); assert.equal(r.points.length,1); assert.equal(r.segments.length,1); assert.equal(r.segments[0].span,16); assert.equal(r.segments[0].wrap,true); const m=analyze(c,.37,5,true); assert.deepEqual(m.points.map(p=>p.time),[4,12]); assert.deepEqual(m.segments.map(s=>s.span),[8,8]); assert.equal(m.frames[m.segments[1].representative].time,0); const z=analyze(c,.9,1.5,true); assert.equal(z.points.length,0); assert.equal(z.segments.length,1); assert.equal(z.segments[0].end,16); assert.throws(()=>analyze(c,0,1.5,true));'"
     }
   ],
   "complexity": {
