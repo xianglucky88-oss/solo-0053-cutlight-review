@@ -8,6 +8,12 @@ export function actions(ui,controller) {
     if (source) controller.load(source);
   });
   ui.demo.addEventListener('click', () => controller.load(null));
+  ui.edl.addEventListener('change', () => {
+    const list = ui.edl.files[0];
+    ui.edl.value = '';
+    if (list) controller.loadEdl(list);
+  });
+  ui.single.addEventListener('click', controller.closeReview);
   ui.interval.addEventListener('change', controller.resample);
   ui.threshold.addEventListener('input',controller.retune);
   ui.minimum.addEventListener('input',controller.retune);
