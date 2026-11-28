@@ -8,6 +8,7 @@
   },
   "scripts": {
     "build": "node scripts/check.mjs",
+    "check": "node scripts/stereo-check.mjs",
     "start": "python3 -m http.server 4816 --bind 127.0.0.1"
   }
 }

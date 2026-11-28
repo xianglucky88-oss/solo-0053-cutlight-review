@@ -2,112 +2,58 @@
   "project_shape": "frontend",
   "modules": [
     {
-      "id": "frames",
-      "path": "src/frames",
-      "responsibility": "本地解码、取样和合成演示"
+      "id": "stereo",
+      "path": "src/stereo",
+      "responsibility": "半幅拆分、校准板识别、同点配对、镜内偏移判定、逐帧读取、合成演示与报告"
     },
     {
       "id": "detect",
       "path": "src/detect",
-      "responsibility": "像素特征、候选和镜段"
-    },
-    {
-      "id": "output",
-      "path": "src/output",
-      "responsibility": "时码、镜段清单和联络图"
+      "responsibility": "亮度特征、签名距离与切点筛选"
     },
     {
       "id": "screen",
       "path": "src/screen",
-      "responsibility": "参数、曲线和逐段核看"
+      "responsibility": "镜段时间线、双眼对照与逐帧核对面板"
+    },
+    {
+      "id": "output",
+      "path": "src/output",
+      "responsibility": "本地文件下载"
     }
   ],
   "workflows": [
     {
-      "id": "sample",
-      "name": "组织帧样本",
-      "entry": "选择采样间隔",
-      "success": "起点为零且不读片尾空帧",
-      "failure": "拒绝过长片源",
-      "module_ids": [
-        "frames",
-        "detect",
-        "screen"
-      ],
-      "steps": [
-        "选择采样间隔",
-        "起点为零且不读片尾空帧"
-      ],
-      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=demo(.5); assert.equal(s.frames.length,32); assert.equal(s.frames.at(-1).time,15.5); assert.deepEqual(schedule(.65,.25),[0,.25,.5]); assert.throws(()=>schedule(91,.5));'"
+      "id": "capture",
+      "name": "读取立体画面",
+      "entry": "打开本地立体片或内置演示",
+      "success": "逐帧拆成左右眼并保留文件帧号",
+      "failure": "右半幅无校准画面按原帧缺失处理",
+      "module_ids": ["stereo", "screen"]
     },
     {
-      "id": "distance",
-      "name": "切点得分",
-      "entry": "生成候选曲线",
-      "success": "识别布景切换",
-      "failure": "无变化画面不报切",
-      "module_ids": [
-        "frames",
-        "detect",
-        "screen"
-      ],
-      "steps": [
-        "生成候选曲线",
-        "识别布景切换"
-      ],
-      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=characterize(demo(.5)); const a=analyze(s,.37,1.5); assert.deepEqual(a.points.map(p=>p.time),[4,8.5,12]); assert.equal(candidates([s.frames[0],s.frames[0]])[0].score,0);'"
+      "id": "detect-board",
+      "name": "识别校准板",
+      "entry": "连通域找暗板体与亮角标",
+      "success": "解码板号并换算半幅原像素坐标",
+      "failure": "缺角标或板号读不到时保留可见标记",
+      "module_ids": ["stereo"]
     },
     {
-      "id": "tune",
-      "name": "筛选镜段",
-      "entry": "调整阈值与最短镜段",
-      "success": "强候选排除近邻且确保端点长度",
-      "failure": "非法阈值拒绝",
-      "module_ids": [
-        "frames",
-        "detect",
-        "screen"
-      ],
-      "steps": [
-        "调整阈值与最短镜段",
-        "强候选排除近邻且确保端点长度"
-      ],
-      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=characterize(demo(.5)); const a=analyze(s,.37,5); assert.equal(a.points.length,1); assert.ok(a.segments.every(p=>p.end-p.start>=5)); assert.throws(()=>analyze(s,0,1.5));'"
+      "id": "offset",
+      "name": "判定镜内偏移",
+      "entry": "逐镜评估同步、早一帧、晚一帧",
+      "success": "本镜校准画面唯一支持才确认偏移",
+      "failure": "多偏移并存或无证据时整镜待核",
+      "module_ids": ["stereo"]
     },
     {
-      "id": "preview",
-      "name": "定位代表帧",
-      "entry": "切换镜段",
-      "success": "中点同距时取较早帧",
-      "failure": "单帧段保持本帧",
-      "module_ids": [
-        "frames",
-        "detect",
-        "screen",
-        "output"
-      ],
-      "steps": [
-        "切换镜段",
-        "中点同距时取较早帧"
-      ],
-      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); assert.equal(a.frames[a.segments[0].representative].time,2); assert.equal(a.frames[a.segments[1].representative].time,6); assert.equal(representative(a.frames,0,1,0,.5),0);'"
-    },
-    {
-      "id": "export",
-      "name": "保存镜段",
-      "entry": "导出 JSON 清单",
-      "success": "起止与代表帧保留采样时间",
-      "failure": "片尾覆盖保持完整",
-      "module_ids": [
-        "frames",
-        "detect",
-        "output"
-      ],
-      "steps": [
-        "导出 JSON 清单",
-        "起止与代表帧保留采样时间"
-      ],
-      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+      "id": "review",
+      "name": "逐帧核对",
+      "entry": "左眼时间线逐张翻看",
+      "success": "显示同刻右眼原帧、双眼帧号与同点视差",
+      "failure": "跨镜界配回须核实属本镜，原帧缺失标待核",
+      "module_ids": ["stereo", "screen", "output"]
     }
   ],
   "complexity": {
@@ -117,7 +63,6 @@
       "time_semantics",
       "scheduling",
       "ranking_reorder",
-      "capacity",
       "export_freeze"
     ]
   }

@@ -1,6 +1,63 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>镜切工作台</title><link rel="stylesheet" href="./style.css"><script type="module" src="./src/main.mjs"></script></head>
-<body><header><h1>镜切工作台</h1><div><button id="demo">内置演示</button><label>打开本地视频 <input id="local" type="file" accept="video/*"></label></div></header>
-<main><section class="bench"><div class="monitor"><div class="caption"><strong id="name"></strong><span id="readout"></span></div><canvas id="frame" aria-label="采样帧画面"></canvas><label>段内采样帧 <input type="range" id="scrub" min="0" max="0" disabled></label></div>
-<aside><h2>粗切设置</h2><label>采样间隔 <select id="interval"><option value="0.25">0.25 秒</option><option value="0.5" selected>0.5 秒</option><option value="1">1 秒</option></select></label><label>切点阈值 <output id="thresholdValue" for="threshold"></output><input id="threshold" type="range" min="0.05" max="1" step="0.01" value="0.37"></label><label>最短镜段 <output id="minimumValue" for="minimum"></output><input id="minimum" type="range" min="0.5" max="5" step="0.5" value="1.5"></label><p id="status" role="status"></p><div class="actions"><button id="json" disabled>下载镜段</button><button id="sheet" disabled>下载联络图</button></div></aside></section>
-<section><h2>切点得分</h2><canvas id="graph" aria-label="相邻采样帧差值，亮柱为采纳的切点，虚线为阈值"></canvas><div id="timebar" aria-label="镜段时间线"></div></section><section><h2>代表帧</h2><div id="strip" aria-label="代表帧胶片条"></div></section></main></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>镜切工作台 · 立体逐镜校准</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./src/stereo-main.mjs"></script>
+</head>
+<body>
+<header>
+  <h1>立体逐镜校准台</h1>
+  <div>
+    <button id="demo" type="button">内置演示</button>
+    <label>打开本地立体片 <input id="local" type="file" accept="video/*"></label>
+  </div>
+</header>
+<main>
+  <section class="bench">
+    <div class="monitor">
+      <div class="caption">
+        <strong id="shotTitle"></strong>
+        <span id="shotStatus" class="badge"></span>
+      </div>
+      <div class="eyes">
+        <figure>
+          <figcaption id="leftMeta">左眼</figcaption>
+          <canvas id="leftCanvas" aria-label="左眼逐帧画面"></canvas>
+        </figure>
+        <figure>
+          <figcaption id="rightMeta">右眼同刻画面</figcaption>
+          <canvas id="rightCanvas" aria-label="右眼同刻原帧"></canvas>
+          <p id="rightMissing" hidden></p>
+        </figure>
+      </div>
+      <label>左眼时间线逐帧翻看 <input type="range" id="scrub" min="0" max="0"></label>
+      <p id="frameStatus" class="badge" role="status"></p>
+    </div>
+    <aside>
+      <h2>切镜设置（以左眼为准）</h2>
+      <label>切点阈值 <output id="thresholdValue" for="threshold"></output>
+        <input id="threshold" type="range" min="0.05" max="1" step="0.01" value="0.37">
+      </label>
+      <label>最短镜段 <output id="minimumValue" for="minimum"></output>
+        <input id="minimum" type="range" min="0.2" max="2" step="0.04" value="0.2">
+      </label>
+      <p id="status" role="status"></p>
+      <div class="actions">
+        <button id="json" type="button" disabled>下载校准报告</button>
+      </div>
+    </aside>
+  </section>
+  <section>
+    <h2>镜段时间线</h2>
+    <div id="shotTimeline" aria-label="镜段时间线，标注各镜确认状态与偏移"></div>
+  </section>
+  <section>
+    <h2>同点标记与视差（半幅原像素，视差 = 左眼 x − 右眼 x）</h2>
+    <div id="pairTable"></div>
+  </section>
+</main>
+</body>
+</html>
