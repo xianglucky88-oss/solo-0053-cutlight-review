@@ -1,10 +1,23 @@
 import {candidates} from './candidates.mjs';
-import {cuts} from './cuts.mjs';
-import {segments} from './segments.mjs';
+import {features} from './features.mjs';
+import {matrix} from './matrix.mjs';
+import {transitions} from './transitions.mjs';
+import {buildTimeline} from './segments.mjs';
 export function characterize(source) {
-  return {...source, candidates:candidates(source.frames)};
+  const signatures = source.frames.map(features);
+  return {...source, signatures, candidates:candidates(source.frames,signatures), matrix:matrix(signatures)};
 }
 export function analyze(source, threshold, minimum) {
-  const points = cuts(source.candidates,source.duration,threshold,minimum);
-  return {...source, points, segments:segments(source.frames,source.duration,points)};
+  const found = transitions(source,threshold,minimum);
+  const timeline = buildTimeline(source.frames,source.duration,found.hard,found.dissolves,found.anomalies);
+  return {
+    ...source,
+    threshold, minimum,
+    points:found.hard,
+    dissolves:timeline.dissolves,
+    anomalies:found.anomalies,
+    floor:found.floor,
+    segments:timeline.segments,
+    items:timeline.items,
+  };
 }

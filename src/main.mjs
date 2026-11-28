@@ -13,12 +13,20 @@ let result;
 let file;
 let current;
 let pending;
+function findItem(key) {
+  return result.items.find(item => item.id === key);
+}
 function scrub(index) { if (current) preview(ui,result,current,index); }
-function select(id) {
-  current = result.segments[id-1];
-  timeline(ui.timebar,result,id,select);
-  strip(ui.strip,result,id,select);
-  scrub(current.representative);
+function select(key) {
+  current = findItem(key);
+  timeline(ui.timebar,result,key,select);
+  strip(ui.strip,result,key,select);
+  const startFrame = current.kind === 'dissolve' ? current.from : current.representative;
+  scrub(startFrame);
+}
+function keyAt(time) {
+  const hit = result.items.find(item => time >= item.start && time < item.end) ?? result.items[0];
+  return hit.id;
 }
 function retune() {
   const {threshold,minimum} = settings(ui);
@@ -26,8 +34,7 @@ function retune() {
   const time = result?.frames[Number(ui.scrub.value)]?.time ?? 0;
   result = analyze(source,threshold,minimum);
   graph(ui.graph,result,threshold);
-  const part = result.segments.find(segment => time >= segment.start && time < segment.end) || result.segments[0];
-  select(part.id);
+  select(keyAt(time));
 }
 async function load(nextFile) {
   pending?.abort();
@@ -43,7 +50,7 @@ async function load(nextFile) {
     source = characterize(data);
     file = nextFile;
     result = undefined;
-    ui.name.textContent = file?.name || '四色光感 · 内置演示';
+    ui.name.textContent = file?.name || '叠化闪白 · 内置演示';
     ui.status.textContent = `已读取 ${source.frames.length} 帧`;
     ui.json.disabled = ui.sheet.disabled = false;
     retune();
