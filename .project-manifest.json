@@ -17,6 +17,11 @@
       "responsibility": "时码、镜段清单和联络图"
     },
     {
+      "id": "handover",
+      "path": "src/handover",
+      "responsibility": "离线交接快照、GF(256) 里德-所罗门编码与附件核验恢复"
+    },
+    {
       "id": "screen",
       "path": "src/screen",
       "responsibility": "参数、曲线和逐段核看"
@@ -108,6 +113,24 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "handover",
+      "name": "离线交接",
+      "entry": "导出 5 份可分别传送的附件",
+      "success": "任取 3 份完整恢复画面、画幅与全部设置",
+      "failure": "损坏、重复或跨批次附件具名提示且不破坏当前会话",
+      "module_ids": [
+        "handover",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "快照全部采样帧与参数并做里德-所罗门编码",
+        "核验附件批次、片号与摘要后重建"
+      ],
+      "verification": "node scripts/handover-test.mjs"
     }
   ],
   "complexity": {
@@ -118,7 +141,9 @@
       "scheduling",
       "ranking_reorder",
       "capacity",
-      "export_freeze"
+      "export_freeze",
+      "erasure_coding",
+      "content_addressed_validation"
     ]
   }
 }
