@@ -12,14 +12,19 @@
       "responsibility": "像素特征、候选和镜段"
     },
     {
+      "id": "flash",
+      "path": "src/flash",
+      "responsibility": "WebM 容器核验、逐帧解码完整性与单帧局部短闪判定"
+    },
+    {
       "id": "output",
       "path": "src/output",
-      "responsibility": "时码、镜段清单和联络图"
+      "responsibility": "时码、镜段清单、联络图和短闪报告"
     },
     {
       "id": "screen",
       "path": "src/screen",
-      "responsibility": "参数、曲线和逐段核看"
+      "responsibility": "参数、曲线、逐段核看和短闪三联帧"
     }
   ],
   "workflows": [
@@ -108,6 +113,26 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "flash_review",
+      "name": "局部短闪逐帧复核",
+      "entry": "打开 VP8 WebM 原片",
+      "success": "核实单帧局部短闪并记录亮起与回落源时刻",
+      "failure": "缺帧或格式不满足标为未核验，缺口两侧不拼接",
+      "module_ids": [
+        "flash",
+        "frames",
+        "output",
+        "screen"
+      ],
+      "steps": [
+        "EBML 核验容器与逐块时间戳",
+        "逐帧解码并标出未核验缺口",
+        "按亮度口径核实短闪与密集短闪",
+        "三联帧停到亮帧核看证据范围"
+      ],
+      "verification": "npm test"
     }
   ],
   "complexity": {
