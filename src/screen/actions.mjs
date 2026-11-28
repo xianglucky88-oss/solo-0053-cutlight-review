@@ -8,14 +8,29 @@ export function actions(ui,controller) {
     if (source) controller.load(source);
   });
   ui.demo.addEventListener('click', () => controller.load(null));
+  ui.mode.addEventListener('change', controller.resample);
   ui.interval.addEventListener('change', controller.resample);
+  ui.order.addEventListener('change', controller.reorder);
   ui.threshold.addEventListener('input',controller.retune);
   ui.minimum.addEventListener('input',controller.retune);
   ui.scrub.addEventListener('input',() => controller.scrub(Number(ui.scrub.value)));
-  ui.json.addEventListener('click', () => download(new Blob([JSON.stringify(manifest(controller.result()),null,2)],{type:'application/json'}),'cutlight-segments.json'));
+  ui.prevField.addEventListener('click',() => controller.stepField(-1));
+  ui.nextField.addEventListener('click',() => controller.stepField(1));
+  ui.cutHere.addEventListener('click',controller.cutHere);
+  ui.mergePrev.addEventListener('click',controller.mergePrev);
+  ui.deleteCut.addEventListener('click',controller.deleteCut);
+  ui.cutEarlier.addEventListener('click',() => controller.nudgeCut(-1));
+  ui.cutLater.addEventListener('click',() => controller.nudgeCut(1));
+  ui.recalc.addEventListener('click',controller.recalc);
+  ui.json.addEventListener('click', () => {
+    const result = controller.result();
+    const name = result.mode === 'field' ? 'cutlight-field-segments.json' : 'cutlight-segments.json';
+    download(new Blob([JSON.stringify(manifest(result),null,2)],{type:'application/json'}),name);
+  });
   ui.sheet.addEventListener('click', () => {
-    sheet(controller.result()).toBlob(blob => {
-      if (blob) download(blob,'cutlight-contact.png');
+    const result = controller.result();
+    sheet(result).toBlob(blob => {
+      if (blob) download(blob,result.mode === 'field' ? 'cutlight-field-contact.png' : 'cutlight-contact.png');
       else ui.status.textContent = '联络图无法编码。';
     });
   });

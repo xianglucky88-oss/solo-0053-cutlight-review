@@ -4,22 +4,22 @@
     {
       "id": "frames",
       "path": "src/frames",
-      "responsibility": "本地解码、取样和合成演示"
+      "responsibility": "本地解码、逐帧取样、奇偶场分离、逐场复原和合成演示"
     },
     {
       "id": "detect",
       "path": "src/detect",
-      "responsibility": "像素特征、候选和镜段"
+      "responsibility": "像素特征、场级候选、镜段和切点编辑"
     },
     {
       "id": "output",
       "path": "src/output",
-      "responsibility": "时码、镜段清单和联络图"
+      "responsibility": "时码、镜段清单、联络图和逐场画面"
     },
     {
       "id": "screen",
       "path": "src/screen",
-      "responsibility": "参数、曲线和逐段核看"
+      "responsibility": "参数、曲线、逐段与逐场核看"
     }
   ],
   "workflows": [
@@ -108,6 +108,75 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "fields",
+      "name": "逐场取样",
+      "entry": "选择隔行逐场核看",
+      "success": "逐帧寻位分离奇偶场且源时刻校验通过",
+      "failure": "拿不到原扫描线或可靠源时刻时提示无法逐场核看",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen"
+      ],
+      "steps": [
+        "逐帧寻位并校验源时刻",
+        "分离奇偶场并校验扫描线"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demoInterlaced} from '\"'\"'./src/frames/demo-interlaced.mjs'\"'\"'; import {buildFields, frameCountFor} from '\"'\"'./src/frames/field-grid.mjs'\"'\"'; const d=demoInterlaced(); assert.equal(d.frames.length,200); assert.equal(d.frames[0].fields.length,2); assert.equal(d.frames[0].fields[0].height,27); assert.equal(frameCountFor(16),400); assert.throws(()=>frameCountFor(91)); const f=buildFields(3,\"odd-first\"); assert.deepEqual(f.map(x=>x.parity),[0,1,0,1,0,1]); assert.deepEqual(buildFields(3,\"even-first\").map(x=>x.parity),[1,0,1,0,1,0]); assert.ok(Math.abs(buildFields(102,\"odd-first\")[101].time-2.02)<1e-9);'"
+    },
+    {
+      "id": "field-cuts",
+      "name": "场级切点",
+      "entry": "同奇偶场序列比较",
+      "success": "切点落在新镜头首场原时刻且同帧两场可分属不同镜段",
+      "failure": "证据不足时标明无法确认场级切点",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen"
+      ],
+      "steps": [
+        "同奇偶场序列比较",
+        "组合定界并标明证据不足"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demoInterlaced} from '\"'\"'./src/frames/demo-interlaced.mjs'\"'\"'; import {buildFields} from '\"'\"'./src/frames/field-grid.mjs'\"'\"'; import {characterizeField, analyzeField} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {fieldCandidates} from '\"'\"'./src/detect/field-candidates.mjs'\"'\"'; const a=analyzeField(characterizeField(demoInterlaced(),\"odd-first\"),.37,1.5); assert.deepEqual(a.points.map(p=>p.index),[101,250]); assert.ok(a.points.every(p=>p.certain)); const segA=a.segments.find(g=>100>=g.from&&100<g.to); const segB=a.segments.find(g=>101>=g.from&&101<g.to); assert.notEqual(segA.id,segB.id); assert.equal(segB.start,a.fields[101].time); assert.ok(a.signals.filter(x=>x.frame>60&&x.frame<120).every(x=>x.first<.37&&x.second<.37)); const crafted=fieldCandidates({fields:buildFields(4,\"odd-first\"),signals:[{frame:1,first:.5,second:.01},{frame:2,first:.01,second:.6},{frame:3,first:.55,second:.02}]},.37); assert.deepEqual(crafted.map(c=>[c.index,c.certain]),[[2,false],[5,true]]);'"
+    },
+    {
+      "id": "field-restore",
+      "name": "逐场复原核看",
+      "entry": "选择扫描线次序并按场步进",
+      "success": "静止细节织入且运动物体只显示在该场拍摄位置",
+      "failure": "逐场画面不混入原片硬切另一侧的扫描线",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "选择扫描线次序并按场步进",
+        "运动自适应复原且跨硬切不织入"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demoInterlaced} from '\"'\"'./src/frames/demo-interlaced.mjs'\"'\"'; import {characterizeField, analyzeField, applyCuts} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {mergeBoundary} from '\"'\"'./src/detect/edit-cuts.mjs'\"'\"'; import {restoreField} from '\"'\"'./src/frames/restore.mjs'\"'\"'; const a=analyzeField(characterizeField(demoInterlaced(),\"odd-first\"),.37,1.5); const px=(img,Y,x)=>[img.data[(Y*96+x)*4],img.data[(Y*96+x)*4+1],img.data[(Y*96+x)*4+2]]; assert.deepEqual(px(restoreField(a,151),0,10),[198,208,186]); assert.ok(px(restoreField(a,60),21,78)[0]<60); assert.ok(px(restoreField(a,100),1,10)[2]>90); const merged=applyCuts(a,mergeBoundary(a.points,101),a.hardCuts); assert.equal(merged.segments.length,2); assert.ok(merged.hardCuts.some(c=>c.index===101)); assert.ok(px(restoreField(merged,100),1,10)[2]>90);'"
+    },
+    {
+      "id": "field-export",
+      "name": "场级清单与联络图",
+      "entry": "合并或微调审片区间后导出",
+      "success": "代表帧用段内复原画面且清单记同一源时刻",
+      "failure": "镜段覆盖到片尾",
+      "module_ids": [
+        "frames",
+        "detect",
+        "output"
+      ],
+      "steps": [
+        "合并或微调审片区间",
+        "用段内复原画面选代表帧并记同一源时刻"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demoInterlaced} from '\"'\"'./src/frames/demo-interlaced.mjs'\"'\"'; import {characterizeField, analyzeField, applyCuts} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {addBoundary, deleteBoundary, nudgeBoundary} from '\"'\"'./src/detect/edit-cuts.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; const a=analyzeField(characterizeField(demoInterlaced(),\"odd-first\"),.37,1.5); const m=manifest(a); assert.equal(m.version,2); assert.equal(m.segments.at(-1).end,8); assert.equal(m.segments[1].start,a.fields[101].time); assert.equal(m.segments[0].representative,a.fields[a.segments[0].representative].time); const added=addBoundary(a.points,a.hardCuts,a.fields,300); assert.ok(added.points.some(p=>p.index===300)&&added.hardCuts.some(c=>c.index===300)); const nudged=nudgeBoundary(a.points,a.hardCuts,a.fields,101,1); assert.ok(nudged.points.some(p=>p.index===102)&&nudged.hardCuts.some(c=>c.index===102)); const del=deleteBoundary(a.points,a.hardCuts,101); assert.ok(!del.points.some(p=>p.index===101)&&!del.hardCuts.some(c=>c.index===101)); const u=manifest(applyCuts(a,[{index:2,time:a.fields[2].time,score:.5,certain:false}],[{index:2,certain:false}])); assert.equal(u.segments[1].note,\"无法确认场级切点\");'"
     }
   ],
   "complexity": {

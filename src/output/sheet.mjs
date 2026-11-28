@@ -1,4 +1,5 @@
 import {paint} from './paint.mjs';
+import {pictureOf} from './picture.mjs';
 import {timecode} from './timecode.mjs';
 export function sheet(result) {
   const canvas = document.createElement('canvas');
@@ -13,7 +14,7 @@ export function sheet(result) {
   for (const part of result.segments) {
     const x = 14 + (part.id-1)%columns*225;
     const y = 10 + Math.floor((part.id-1)/columns)*150;
-    paint(tile,result.frames[part.representative]);
+    paint(tile,pictureOf(result,part.representative));
     context.drawImage(tile,x,y,208,117);
     context.fillStyle = '#f7f5ea';
     context.fillText(`${part.id}  ${timecode(part.start)}–${timecode(part.end)}`,x,y+137);
