@@ -1,10 +1,13 @@
 import {candidates} from './candidates.mjs';
-import {cuts} from './cuts.mjs';
+import {links} from './links.mjs';
+import {boundaries} from './boundaries.mjs';
 import {segments} from './segments.mjs';
 export function characterize(source) {
-  return {...source, candidates:candidates(source.frames)};
+  return {...source, candidates:candidates(source.frames), registrations:links(source.frames)};
 }
 export function analyze(source, threshold, minimum) {
-  const points = cuts(source.candidates,source.duration,threshold,minimum);
-  return {...source, points, segments:segments(source.frames,source.duration,points)};
+  const {points,merged,registrations} = boundaries(
+    source.candidates,source.registrations,source.duration,threshold,minimum);
+  return {...source, points, merged,
+    segments:segments(source.frames,source.duration,points,registrations)};
 }

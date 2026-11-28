@@ -26,6 +26,22 @@
     {
       "workflow_id": "export",
       "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "workflow_id": "sweep-merge",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {sweep} from '\"'\"'./src/frames/sweep.mjs'\"'\"'; import {characterize,analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; const a=analyze(characterize(sweep(.5)),.37,1.5); assert.deepEqual(a.points.map(p=>p.time),[8,12]); assert.deepEqual(a.merged.map(p=>p.time).sort((x,y)=>x-y),[2.5,5.5]); assert.equal(a.segments.length,3); assert.deepEqual([a.segments[0].start,a.segments[0].end],[0,8]);'"
+    },
+    {
+      "workflow_id": "sweep-register",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {sweep} from '\"'\"'./src/frames/sweep.mjs'\"'\"'; import {characterize} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; const s=characterize(sweep(.5)); const at=t=>s.registrations.find(l=>l.time===t); assert.equal(at(.5).joined,true); assert.equal(at(.5).delta,21); assert.equal(at(8).joined,false); assert.equal(at(12).joined,false); assert.ok(at(3).joined && at(3).delta===0);'"
+    },
+    {
+      "workflow_id": "sweep-unfold",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {sweep} from '\"'\"'./src/frames/sweep.mjs'\"'\"'; import {characterize,analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {supplierAt} from '\"'\"'./src/output/unfold-image.mjs'\"'\"'; const s=characterize(sweep(.5)); const a=analyze(s,.37,1.5); const u=a.segments[0].unfold; assert.equal(u.artworkWidth,240); assert.equal(u.covered[0],0); assert.equal(u.covered[239],0); assert.equal(s.frames[u.suppliers[30]].time,0); assert.deepEqual(supplierAt(u,0),{blank:true,column:0}); assert.equal(supplierAt(u,100).blank,false);'"
+    },
+    {
+      "workflow_id": "sweep-manifest",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {sweep} from '\"'\"'./src/frames/sweep.mjs'\"'\"'; import {characterize,analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; const m=manifest(analyze(characterize(sweep(.5)),.37,1.5)); assert.equal(m.mergedCuts.length,2); assert.ok(m.segments[0].unfold.blankColumns.includes(0)); assert.equal(m.segments[0].unfold.artworkWidth,240); assert.ok(m.segments[0].unfold.suppliers.every(x=>x.columns>=0));'"
     }
   ]
 }

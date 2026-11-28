@@ -5,9 +5,10 @@ export function actions(ui,controller) {
   ui.local.addEventListener('change', () => {
     const source = ui.local.files[0];
     ui.local.value = '';
-    if (source) controller.load(source);
+    if (source) controller.load(source,'local');
   });
-  ui.demo.addEventListener('click', () => controller.load(null));
+  ui.demo.addEventListener('click', () => controller.load(null,'demo'));
+  ui.sweep.addEventListener('click', () => controller.load(null,'sweep'));
   ui.interval.addEventListener('change', controller.resample);
   ui.threshold.addEventListener('input',controller.retune);
   ui.minimum.addEventListener('input',controller.retune);
