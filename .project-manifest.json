@@ -108,6 +108,24 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "review",
+      "name": "核对角标",
+      "entry": "框选图案并给核查号",
+      "success": "每段用最少样本覆盖全部可核核查号，并列时取采样时刻较早的一组",
+      "failure": "没有唯一对应或多处一致的帧不计，无核查号的段沿用代表帧",
+      "module_ids": [
+        "detect",
+        "output",
+        "screen"
+      ],
+      "steps": [
+        "框选图案并给核查号",
+        "只认有效画幅里恰有一处的整像素平移",
+        "每段取最少样本，并列时比采样时刻"
+      ],
+      "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"';\nimport {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"';\nimport {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"';\nimport {check, insert, remove, capacity, trim} from '\"'\"'./src/detect/check.mjs'\"'\"';\nimport {cover} from '\"'\"'./src/detect/cover.mjs'\"'\"';\nimport {verdict} from '\"'\"'./src/detect/verify.mjs'\"'\"';\nimport {box} from '\"'\"'./src/detect/region.mjs'\"'\"';\nimport {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"';\nconst f={box:{x:4,y:4,width:20,height:10}};\nassert.deepEqual(box(f,{x:5,y:5,width:3,height:2}),{x:5,y:5,width:3,height:2});\nassert.equal(box(f,{x:3,y:5,width:3,height:2}),null);\nassert.equal(box(f,{x:5,y:5,width:0,height:2}),null);\nassert.equal(box(f,{x:5.5,y:5,width:3,height:2}),null);\nconst fr=(t,runs)=>{const w=6,d=new Uint8ClampedArray(w*4);for(let i=0;i<w;i++)d.set([10,20,30,255],i*4);for(const [at,c] of runs)for(let i=0;i<2;i++)d.set([...c,255],(at+i)*4);return {time:t,width:w,height:1,data:d,box:{x:0,y:0,width:w,height:1}};};\nconst frames=[fr(0,[[0,[9,9,9]]]),fr(1,[[1,[9,9,9]]]),fr(2,[[0,[9,9,9]],[3,[9,9,9]]]),fr(3,[])];\nconst seg={id:1,from:0,to:4,start:0,end:4,representative:1};\nconst mark={label:'\"'\"'A'\"'\"',frame:0,rect:{x:0,y:0,width:2,height:1}};\nassert.deepEqual([...verdict(frames,seg,mark).spots.keys()],[0,1]);\nassert.deepEqual(check(frames,seg,[mark]).shots.map(s=>s.time),[0]);\nconst clock=[0,1,2,3,4].map(i=>({time:i*.5}));\nconst item=(l,ks)=>({mark:{label:l,rect:{width:1,height:1}},spots:new Map(ks.map(k=>[k,{x:0,y:0}]))});\nassert.deepEqual(cover(clock,[item('\"'\"'A'\"'\"',[0,3]),item('\"'\"'B'\"'\"',[1])]).map(s=>s.time),[0,.5]);\nassert.deepEqual(cover(clock,[item('\"'\"'A'\"'\"',[0]),item('\"'\"'B'\"'\"',[0]),item('\"'\"'C'\"'\"',[1,4])]).map(s=>s.time),[0,.5]);\nconst part={id:1,from:0,to:8};\nlet ms=[];\nfor(let i=0;i<capacity;i++) ms=insert(ms,part,{label:'\"'\"'M'\"'\"'+i,frame:0,rect:{x:0,y:0,width:1,height:1}});\nassert.equal(ms.length,8);\nassert.throws(()=>insert(ms,part,{label:'\"'\"'Z'\"'\"',frame:0,rect:{x:0,y:0,width:1,height:1}}));\nassert.throws(()=>insert(ms,part,{label:'\"'\"'M0'\"'\"',frame:9,rect:{x:0,y:0,width:1,height:1}}));\nassert.equal(remove(ms,ms[0]).length,7);\nassert.equal(check(clock,seg,[]).representative,1);\nassert.deepEqual(trim([...Array(9)].map((_,i)=>({label:'\"'\"'T'\"'\"'+i,frame:i,rect:{x:0,y:0,width:1,height:1}})),[{from:0,to:9}]).marks.map(m=>m.frame),[0,1,2,3,4,5,6,7]);\nconst a=analyze(characterize(demo(.5)),.37,1.5);\nlet set=insert([],a.segments[0],{label:'\"'\"'A1'\"'\"',frame:0,rect:{x:4,y:4,width:10,height:9}});\nset=insert(set,a.segments[0],{label:'\"'\"'A2'\"'\"',frame:5,rect:{x:14,y:4,width:10,height:9}});\nfor(const p of a.segments) p.review=check(a.frames,p,set);\nconst out=manifest(a);\nassert.equal(out.segments[0].sheets[0].sample,0.5);\nassert.deepEqual(out.segments[0].sheets[0].covers.map(c=>[c.label,c.at.x]),[['\"'\"'A1'\"'\"',6],['\"'\"'A2'\"'\"',14]]);\nassert.equal(out.segments[1].representative,6);\n'"
     }
   ],
   "complexity": {
