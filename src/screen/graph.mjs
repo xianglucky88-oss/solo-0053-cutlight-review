@@ -1,4 +1,4 @@
-export function graph(canvas,result,threshold) {
+export function graph(canvas,result,threshold,readThrough,complete) {
   const size = {width:720,height:112};
   canvas.width = size.width;
   canvas.height = size.height;
@@ -14,6 +14,16 @@ export function graph(canvas,result,threshold) {
   context.lineTo(size.width,y(threshold));
   context.stroke();
   context.setLineDash([]);
+  if (!complete) {
+    const edge = x(readThrough);
+    context.fillStyle = 'rgba(255,255,255,.06)';
+    context.fillRect(edge,0,size.width-edge,size.height);
+    context.strokeStyle = '#8a8f88';
+    context.beginPath();
+    context.moveTo(edge,0);
+    context.lineTo(edge,size.height);
+    context.stroke();
+  }
   context.fillStyle = '#879a8d';
   for (const point of result.candidates) context.fillRect(x(point.time)-1,y(point.score),2,y(0)-y(point.score));
   context.fillStyle = '#e3b776';

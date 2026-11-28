@@ -12,9 +12,13 @@ export function actions(ui,controller) {
   ui.threshold.addEventListener('input',controller.retune);
   ui.minimum.addEventListener('input',controller.retune);
   ui.scrub.addEventListener('input',() => controller.scrub(Number(ui.scrub.value)));
-  ui.json.addEventListener('click', () => download(new Blob([JSON.stringify(manifest(controller.result()),null,2)],{type:'application/json'}),'cutlight-segments.json'));
+  ui.json.addEventListener('click', () => {
+    const result = controller.result();
+    if (result) download(new Blob([JSON.stringify(manifest(result,controller.handoff()),null,2)],{type:'application/json'}),'cutlight-segments.json');
+  });
   ui.sheet.addEventListener('click', () => {
-    sheet(controller.result()).toBlob(blob => {
+    const result = controller.result();
+    if (result) sheet(result,controller.handoff()).toBlob(blob => {
       if (blob) download(blob,'cutlight-contact.png');
       else ui.status.textContent = '联络图无法编码。';
     });

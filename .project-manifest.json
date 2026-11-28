@@ -108,6 +108,26 @@
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "stream",
+      "name": "边读边交接",
+      "entry": "同一次读片按档位放出样本",
+      "success": "开放已确定的连续开头供核看和下载",
+      "failure": "未封口末段不进入交接",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "按档位放出实际取得的样本",
+        "用阈值、最短镜段和同分规则更新暂定分镜",
+        "判定切点是否还会被未读画面改判",
+        "开放已确定且封口的连续开头"
+      ],
+      "verification": "node --input-type=module -e 'import assert from \"node:assert/strict\"; import {demo} from \"./src/frames/demo.mjs\"; import {reading,extend,finish,analyzeReading} from \"./src/detect/reading.mjs\"; import {handoff,statuses} from \"./src/detect/handoff.mjs\"; import {manifest} from \"./src/output/manifest.mjs\"; const s=demo(.5),t=.37,m=1.5; const one=reading(s.duration,.5); extend(one,s.frames); finish(one); const full=manifest(analyzeReading(one,t,m),handoff(one,t,m)); const st=reading(s.duration,.5); let opened=0,sawOpen=false; for(const frame of s.frames){extend(st,[frame]); const r=analyzeReading(st,t,m),h=handoff(st,t,m),marks=statuses(r,h); if(!st.done){assert.equal(r.segments.at(-1).open,true);assert.equal(r.segments.at(-1).end,s.duration);assert.equal(marks.at(-1),\"open\");sawOpen=true;} assert.ok(h.count>=opened); opened=h.count; for(let i=0;i<h.count;i++) assert.deepEqual([r.segments[i].start,r.segments[i].end,r.frames[r.segments[i].representative].time],[full.segments[i].start,full.segments[i].end,full.segments[i].representative]); for(let i=h.count;i<marks.length;i++) assert.notEqual(marks[i],\"confirmed\");} assert.ok(sawOpen&&opened>0); finish(st); assert.deepEqual(manifest(analyzeReading(st,t,m),handoff(st,t,m)),full);'"
     }
   ],
   "complexity": {
