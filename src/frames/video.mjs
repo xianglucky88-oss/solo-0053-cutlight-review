@@ -21,7 +21,7 @@ export async function sampleVideo(file, interval, progress, signal) {
       frames.push(read(time));
       progress(frames.length, times.length);
     }
-    return {frames, duration:video.duration};
+    return {frames, duration:video.duration, sourceWidth:video.videoWidth, sourceHeight:video.videoHeight};
   } finally {
     video.removeAttribute('src');
     video.load();

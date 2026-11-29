@@ -27,7 +27,7 @@
       "id": "sample",
       "name": "组织帧样本",
       "entry": "选择采样间隔",
-      "success": "起点为零且不读片尾空帧",
+      "success": "起点为零且不读片尾空帧，非法剪辑单拒绝",
       "failure": "拒绝过长片源",
       "module_ids": [
         "frames",
@@ -36,7 +36,8 @@
       ],
       "steps": [
         "选择采样间隔",
-        "起点为零且不读片尾空帧"
+        "起点为零且不读片尾空帧",
+        "读取并校验剪辑单"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=demo(.5); assert.equal(s.frames.length,32); assert.equal(s.frames.at(-1).time,15.5); assert.deepEqual(schedule(.65,.25),[0,.25,.5]); assert.throws(()=>schedule(91,.5));'"
     },
@@ -44,7 +45,7 @@
       "id": "distance",
       "name": "切点得分",
       "entry": "生成候选曲线",
-      "success": "识别布景切换",
+      "success": "识别布景与窗内内容切换",
       "failure": "无变化画面不报切",
       "module_ids": [
         "frames",
@@ -52,8 +53,9 @@
         "screen"
       ],
       "steps": [
-        "生成候选曲线",
-        "识别布景切换"
+        "生成现场候选曲线",
+        "生成演示候选曲线",
+        "识别布景与窗内内容切换"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=characterize(demo(.5)); const a=analyze(s,.37,1.5); assert.deepEqual(a.points.map(p=>p.time),[4,8.5,12]); assert.equal(candidates([s.frames[0],s.frames[0]])[0].score,0);'"
     },
@@ -61,7 +63,7 @@
       "id": "tune",
       "name": "筛选镜段",
       "entry": "调整阈值与最短镜段",
-      "success": "强候选排除近邻且确保端点长度",
+      "success": "强候选排除近邻且确保端点长度，可查到间距冲突",
       "failure": "非法阈值拒绝",
       "module_ids": [
         "frames",
@@ -70,7 +72,8 @@
       ],
       "steps": [
         "调整阈值与最短镜段",
-        "强候选排除近邻且确保端点长度"
+        "强候选排除近邻且确保端点长度",
+        "记录因间距落选的候选及冲突边界"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const s=characterize(demo(.5)); const a=analyze(s,.37,5); assert.equal(a.points.length,1); assert.ok(a.segments.every(p=>p.end-p.start>=5)); assert.throws(()=>analyze(s,0,1.5));'"
     },
@@ -87,7 +90,7 @@
         "output"
       ],
       "steps": [
-        "切换镜段",
+        "现场按全片分段，演示按出现区间分段",
         "中点同距时取较早帧"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); assert.equal(a.frames[a.segments[0].representative].time,2); assert.equal(a.frames[a.segments[1].representative].time,6); assert.equal(representative(a.frames,0,1,0,.5),0);'"
@@ -96,7 +99,7 @@
       "id": "export",
       "name": "保存镜段",
       "entry": "导出 JSON 清单",
-      "success": "起止与代表帧保留采样时间",
+      "success": "片尾覆盖保持完整",
       "failure": "片尾覆盖保持完整",
       "module_ids": [
         "frames",
@@ -104,10 +107,44 @@
         "output"
       ],
       "steps": [
-        "导出 JSON 清单",
+        "导出含两路的 JSON 清单",
         "起止与代表帧保留采样时间"
       ],
       "verification": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "id": "sheet",
+      "name": "读取剪辑单",
+      "entry": "打开剪辑单",
+      "success": "小窗不透明、等大、在画内且不超过四分之一",
+      "failure": "非法剪辑单拒绝",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen"
+      ],
+      "steps": [
+        "解析原片时刻与小窗矩形",
+        "校验不透明、等大、在画内与面积"
+      ]
+    },
+    {
+      "id": "dual",
+      "name": "分两路核看",
+      "entry": "切换现场/演示",
+      "success": "现场按共同露出取证，演示按小窗内容取值，撤下为空段",
+      "failure": "遮挡不足标为待核",
+      "module_ids": [
+        "frames",
+        "detect",
+        "screen",
+        "output"
+      ],
+      "steps": [
+        "现场只比较共同露出的原画位置",
+        "演示只取小窗自身画面",
+        "撤下期间显示空段，两路末段到片尾"
+      ]
     }
   ],
   "complexity": {

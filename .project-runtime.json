@@ -26,6 +26,18 @@
     {
       "workflow_id": "export",
       "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {demo} from '\"'\"'./src/frames/demo.mjs'\"'\"'; import {schedule} from '\"'\"'./src/frames/clock.mjs'\"'\"'; import {characterize, analyze} from '\"'\"'./src/detect/analyze.mjs'\"'\"'; import {candidates} from '\"'\"'./src/detect/candidates.mjs'\"'\"'; import {representative} from '\"'\"'./src/detect/representative.mjs'\"'\"'; import {manifest} from '\"'\"'./src/output/manifest.mjs'\"'\"'; import {timecode} from '\"'\"'./src/output/timecode.mjs'\"'\"'; const a=analyze(characterize(demo(.5)),.37,1.5); const m=manifest(a); assert.equal(m.segments.at(-1).end,16); assert.equal(m.segments[1].start,4); assert.equal(timecode(8.5),\"00:08.500\"); assert.equal(m.samples,32);'"
+    },
+    {
+      "workflow_id": "sheet",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {interview,interviewSheet} from '\"'\"'./src/frames/interview.mjs'\"'\"'; import {characterizeTracks,analyzeTracks,locate} from '\"'\"'./src/detect/tracks.mjs'\"'\"'; import {normalizeSheet,parseSheet} from '\"'\"'./src/frames/editsheet.mjs'\"'\"'; import {manifestAll} from '\"'\"'./src/output/manifest.mjs'\"'\"'; const setup=(iv,t=.3,m=1.5)=>{const d=interview(iv);const s=normalizeSheet(interviewSheet,d.sourceWidth,d.sourceHeight);return analyzeTracks(characterizeTracks({...d,sheet:s}),t,m);}; const a=setup(.5); assert.equal(a.scene.pending.length,1); assert.equal(a.demo.intervals.length,4); assert.deepEqual(a.demo.points.map(p=>p.time),[4,10]);'"
+    },
+    {
+      "workflow_id": "dual",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {interview,interviewSheet} from '\"'\"'./src/frames/interview.mjs'\"'\"'; import {characterizeTracks,analyzeTracks,locate} from '\"'\"'./src/detect/tracks.mjs'\"'\"'; import {normalizeSheet,parseSheet} from '\"'\"'./src/frames/editsheet.mjs'\"'\"'; import {manifestAll} from '\"'\"'./src/output/manifest.mjs'\"'\"'; const setup=(iv,t=.3,m=1.5)=>{const d=interview(iv);const s=normalizeSheet(interviewSheet,d.sourceWidth,d.sourceHeight);return analyzeTracks(characterizeTracks({...d,sheet:s}),t,m);}; const a=setup(.5); assert.equal(a.scene.segments.at(-1).end,16); assert.equal(a.demo.segments.at(-1).end,16); const m=manifestAll(a); assert.equal(m.scene.segments.length,4); const hit=locate(a,'\"'\"'demo'\"'\"',5.8); assert.equal(hit.segment.blank,true);'"
+    },
+    {
+      "workflow_id": "order",
+      "command": "node --input-type=module -e 'import assert from '\"'\"'node:assert/strict'\"'\"'; import {interview,interviewSheet} from '\"'\"'./src/frames/interview.mjs'\"'\"'; import {characterizeTracks,analyzeTracks,locate} from '\"'\"'./src/detect/tracks.mjs'\"'\"'; import {normalizeSheet,parseSheet} from '\"'\"'./src/frames/editsheet.mjs'\"'\"'; import {manifestAll} from '\"'\"'./src/output/manifest.mjs'\"'\"'; const setup=(iv,t=.3,m=1.5)=>{const d=interview(iv);const s=normalizeSheet(interviewSheet,d.sourceWidth,d.sourceHeight);return analyzeTracks(characterizeTracks({...d,sheet:s}),t,m);}; const low=setup(.5,.2); const high=setup(.5,.95); assert.ok(low.demo.points.length>=high.demo.points.length); const sheet=parseSheet('\"'\"'0 -\\n2.0 0 0 48 27\\n'\"'\"'); assert.equal(sheet.entries.length,2);'"
     }
   ]
 }
